@@ -451,7 +451,8 @@ struct RankList: View {
             if rows.isEmpty {
                 Text(empty).font(.rcCallout).foregroundStyle(.secondary)
             }
-            let sorted = keepOrder ? rows : rows.sorted { $0.value > $1.value }
+            // Biggest first, ties in name order, so equal rows don't swap places each time the stats refresh.
+            let sorted = keepOrder ? rows : rows.sorted { $0.value != $1.value ? $0.value > $1.value : $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             let top = max(1, rows.map(\.value).max() ?? 1)
             ForEach(sorted.prefix(limit)) { r in
                 if let drill, r.name != "(none)" {
@@ -951,8 +952,13 @@ struct TodayContent: View {
                 let sources = RankList(title: "Sources", icon: "arrow.down.right.circle", rows: o.sources.map { .init(name: $0.source, value: $0.visitors, change: o.change("source", $0.source, $0.visitors)) }, drill: "source")
                 let countries = RankList(title: "Countries", icon: "globe.europe.africa", rows: o.countries.map { .init(name: "\(Num.flag($0.country)) \($0.country)", value: $0.visitors, key: $0.country, change: o.change("country", $0.country, $0.visitors)) }, drill: "country")
                 // Each link once, with its clicks from every page added up.
-                let byLink = Dictionary(grouping: o.clicks, by: \.link).map { RankList.Row(name: $0.key, value: $0.value.reduce(0) { $0 + $1.clicks }) }
-                let clicks = RankList(title: "Clicks", icon: "cursorarrow.click.2", rows: byLink, empty: "No link clicks for these dates.")
+                // (A dictionary's order changes every time, so the rows are built in a fixed order.)
+                let byLink = o.clicks.reduce(into: [(String, Int)]()) { all, c in
+                    if let i = all.firstIndex(where: { $0.0 == c.link }) { all[i].1 += c.clicks } else { all.append((c.link, c.clicks)) }
+                }.enumerated().sorted { $0.element.1 != $1.element.1 ? $0.element.1 > $1.element.1 : $0.offset < $1.offset }
+                 .map { RankList.Row(name: $0.element.0, value: $0.element.1) }
+                // Most clicks first; equal ones keep ReaderCount's order (latest click first), as on the website.
+                let clicks = RankList(title: "Clicks", icon: "cursorarrow.click.2", rows: byLink, empty: "No link clicks for these dates.", keepOrder: true)
                 if columns >= 4 {
                     HStack(alignment: .top, spacing: 16) { pages; sources }
                     HStack(alignment: .top, spacing: 16) { clicks; countries }
