@@ -655,7 +655,11 @@ struct AccountSections: View {
             }
             .disabled(deleting)
         } footer: {
-            Text("Permanently deletes your account, your websites and all their stats. This can't be undone.")
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Permanently deletes your account, your websites and all their stats. This can't be undone.")
+                Text("ReaderCount \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))")
+                    .monospacedDigit()
+            }
         }
         .alert("Delete your account?", isPresented: $askDelete) {
             TextField("Type DELETE", text: $typed)
