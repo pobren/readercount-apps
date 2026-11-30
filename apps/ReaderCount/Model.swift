@@ -181,7 +181,7 @@ final class Model {
 
     func signOut() async {
         if let t = deviceToken { try? await API.shared.send("app/v1/devices", method: "DELETE", ["token": t]) }
-        Tokens.clear()
+        await API.shared.forget()
         SitesSummary.clear()
         WidgetCenter.shared.reloadAllTimelines()
         signedIn = false
@@ -210,7 +210,7 @@ final class Model {
         // A request stopped because the screen changed isn't a problem worth showing.
         if e is CancellationError || Task.isCancelled { return }
         if let a = e as? APIError, a.signedOut {
-            Tokens.clear()
+            Task { await API.shared.forget() }
             signedIn = false
         }
         // Opening the app (or coming back to it) often fails the first request or two while iOS brings the

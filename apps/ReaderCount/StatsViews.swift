@@ -607,6 +607,7 @@ struct ShareCard: View {
 struct AccountSections: View {
     @Environment(Model.self) private var model
     @State private var askDelete = false
+    @State private var askSignOut = false
     @State private var typed = ""
     @State private var deleting = false
     @State private var deleteError: String?
@@ -641,9 +642,13 @@ struct AccountSections: View {
         }
         Section {
             Button(role: .destructive) {
-                Task { await model.signOut() }
+                askSignOut = true
             } label: {
                 Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
+            }
+            .confirmationDialog("Sign out of ReaderCount on this device?", isPresented: $askSignOut) {
+                Button("Sign out", role: .destructive) { Task { await model.signOut() } }
+                Button("Cancel", role: .cancel) {}
             }
         }
         Section {
@@ -655,7 +660,11 @@ struct AccountSections: View {
             }
             .disabled(deleting)
         } footer: {
-            Text("Permanently deletes your account, your websites and all their stats. This can't be undone.")
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Permanently deletes your account, your websites and all their stats. This can't be undone.")
+                Text("ReaderCount \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))")
+                    .monospacedDigit()
+            }
         }
         .alert("Delete your account?", isPresented: $askDelete) {
             TextField("Type DELETE", text: $typed)

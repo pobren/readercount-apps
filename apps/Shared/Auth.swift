@@ -47,7 +47,9 @@ struct APIError: LocalizedError {
     /// The request never reached ReaderCount (no connection, or one that dropped as the app woke up).
     var offline = false
     var errorDescription: String? { message }
-    var signedOut: Bool { status == 401 }
+    /// Only when the sign in itself is gone: there's none saved, or ReaderCount turned down renewing it.
+    /// Anything else (a 401 on one request, a busy server) leaves the sign in alone.
+    var signedOut = false
 }
 
 /// The PKCE pair for one sign in.
@@ -182,7 +184,7 @@ actor API {
         guard status == 200,
               let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let access = j["access_token"] as? String, let refresh = j["refresh_token"] as? String else {
-            if status == 400 || status == 401 { throw APIError(message: "Please sign in to ReaderCount again.", status: 401) }
+            if status == 400 || status == 401 { throw APIError(message: "Please sign in to ReaderCount again.", status: 401, signedOut: true) }
             throw APIError(message: "ReaderCount is busy just now. Please try again in a moment.", status: status)
         }
         let seconds = (j["expires_in"] as? Double) ?? 3600
@@ -198,13 +200,27 @@ actor API {
     /// The saved sign in: the Keychain's copy, else the one in memory when the Keychain is briefly unavailable.
     private func saved() throws -> Tokens? {
         do {
-            let t = try Tokens.loadChecked()
-            if let t { current = t }
-            return t
+            if let t = try Tokens.loadChecked() {
+                current = t
+                return t
+            }
+            // The Keychain says there's none, but this app had one a moment ago and nobody signed out: the Keychain
+            // lost it (the Mac's can), so keep using it and save it again rather than signing the person out.
+            if let current {
+                current.save()
+                return current
+            }
+            return nil
         } catch {
             if let current { return current }
             throw APIError(message: "ReaderCount couldn't open its sign in just now. Please try again in a moment.", status: 503)
         }
+    }
+
+    /// Signing out on purpose: forget the copy in memory too.
+    func forget() {
+        current = nil
+        Tokens.clear()
     }
 
     /// The refresh under way, so requests made at the same moment share it instead of each spending the token.
@@ -212,7 +228,7 @@ actor API {
 
     /// A working access token, refreshed when it has run out.
     private func accessToken(force: Bool = false) async throws -> String {
-        guard let t = try saved() else { throw APIError(message: "Please sign in.", status: 401) }
+        guard let t = try saved() else { throw APIError(message: "Please sign in.", status: 401, signedOut: true) }
         if t.expires > Date() && !force { return t.access }
         if let refreshing { return try await refreshing.value }
         let task = Task { try await refresh(t) }

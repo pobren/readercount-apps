@@ -32,25 +32,25 @@ enum Keychain {
     }
 
     static func save(_ account: String, _ value: String) {
-        // Change it in place where it's already there, so the widget never catches a moment with no sign in.
-        #if os(iOS)
-        for p in places {
-            let change: [String: Any] = [kSecValueData as String: Data(value.utf8)]
-            if SecItemUpdate(query(account, shared: p.shared) as CFDictionary, change as CFDictionary) == errSecSuccess { return }
-        }
-        #else
-        let change: [String: Any] = [kSecValueData as String: Data(value.utf8)]
-        if SecItemUpdate(query(account, shared: false) as CFDictionary, change as CFDictionary) == errSecSuccess {
-            SecItemDelete(query(account, shared: false, legacy: true) as CFDictionary)
-            return
-        }
-        #endif
-        delete(account)
-        for p in places {
-            var q = query(account, shared: p.shared, legacy: p.legacy)
-            q[kSecValueData as String] = Data(value.utf8)
-            q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            if SecItemAdd(q as CFDictionary, nil) == errSecSuccess { return }
+        // Write first and tidy up after: the old copy is only removed once the new one is safely saved, so a save
+        // the Keychain refuses for a moment can never leave the app with no sign in at all.
+        let data = Data(value.utf8)
+        for (i, p) in places.enumerated() {
+            let q = query(account, shared: p.shared, legacy: p.legacy)
+            var status = SecItemUpdate(q as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+            if status == errSecItemNotFound {
+                var add = q
+                add[kSecValueData as String] = data
+                add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+                status = SecItemAdd(add as CFDictionary, nil)
+            }
+            if status == errSecSuccess {
+                // Only copies in the other places go, never the one just saved.
+                for (j, o) in places.enumerated() where j != i {
+                    SecItemDelete(query(account, shared: o.shared, legacy: o.legacy) as CFDictionary)
+                }
+                return
+            }
         }
     }
 
