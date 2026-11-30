@@ -73,7 +73,7 @@ struct RootView: View {
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
-        if Tokens.load() != nil {
+        if Tokens.exist {
             Task { @MainActor in
                 await Model.shared.checkPushAllowed()
                 if Model.shared.pushAllowed == true { application.registerForRemoteNotifications() }
@@ -124,7 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
                 try? await Task.sleep(for: .seconds(30))
             }
         }
-        if Tokens.load() != nil {
+        if Tokens.exist {
             Task { @MainActor in
                 await Model.shared.checkPushAllowed()
                 if Model.shared.pushAllowed == true { NSApplication.shared.registerForRemoteNotifications() }

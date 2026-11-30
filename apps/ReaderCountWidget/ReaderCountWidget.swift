@@ -20,10 +20,14 @@ struct Provider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
         Task {
             var summary = SitesSummary.load()
+            #if os(iOS)
+            // On the Mac the app (and its menu bar) keeps the summary fresh; the widget only reads it, so it never
+            // spends the sign in's refresh token behind the app's back.
             if Tokens.load() != nil, let fresh = try? await API.shared.get(SitesSummary.self, "app/v1/sites") {
                 fresh.save()
                 summary = fresh
             }
+            #endif
             completion(Timeline(entries: [Entry(date: Date(), summary: summary)], policy: .after(Date().addingTimeInterval(15 * 60))))
         }
     }

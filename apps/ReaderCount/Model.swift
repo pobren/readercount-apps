@@ -27,7 +27,7 @@ enum Period: String, CaseIterable, Identifiable {
 final class Model {
     static let shared = Model()
 
-    var signedIn = Tokens.load() != nil
+    var signedIn = Tokens.exist
     var me: Me?
     var summary: SitesSummary? = SitesSummary.load()
     var site: String = Shared.defaults.string(forKey: "site") ?? "" {
