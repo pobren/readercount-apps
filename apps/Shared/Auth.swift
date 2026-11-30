@@ -200,13 +200,27 @@ actor API {
     /// The saved sign in: the Keychain's copy, else the one in memory when the Keychain is briefly unavailable.
     private func saved() throws -> Tokens? {
         do {
-            let t = try Tokens.loadChecked()
-            if let t { current = t }
-            return t
+            if let t = try Tokens.loadChecked() {
+                current = t
+                return t
+            }
+            // The Keychain says there's none, but this app had one a moment ago and nobody signed out: the Keychain
+            // lost it (the Mac's can), so keep using it and save it again rather than signing the person out.
+            if let current {
+                current.save()
+                return current
+            }
+            return nil
         } catch {
             if let current { return current }
             throw APIError(message: "ReaderCount couldn't open its sign in just now. Please try again in a moment.", status: 503)
         }
+    }
+
+    /// Signing out on purpose: forget the copy in memory too.
+    func forget() {
+        current = nil
+        Tokens.clear()
     }
 
     /// The refresh under way, so requests made at the same moment share it instead of each spending the token.

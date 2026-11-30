@@ -32,6 +32,7 @@ enum MacPane: String, CaseIterable, Identifiable, Hashable {
 struct MacRoot: View {
     @Environment(Model.self) private var model
     @State private var pane: MacPane? = Demo.tab.flatMap { MacPane(rawValue: $0 == "today" ? "overview" : $0) } ?? .overview
+    @State private var askSignOut = false
 
     var body: some View {
         NavigationSplitView {
@@ -49,12 +50,17 @@ struct MacRoot: View {
                     ForEach([MacPane.alerts, .housekeeping, .account]) { p in Label(p.title, systemImage: p.icon).tag(p) }
                     Link(destination: Shared.app) { Label("Website", systemImage: "safari") }
                         .foregroundStyle(.primary)
+                    // Asks first: a stray click in the sidebar shouldn't sign you out.
                     Button {
-                        Task { await model.signOut() }
+                        askSignOut = true
                     } label: {
                         Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
                     }
                     .buttonStyle(.plain)
+                    .confirmationDialog("Sign out of ReaderCount on this Mac?", isPresented: $askSignOut) {
+                        Button("Sign out", role: .destructive) { Task { await model.signOut() } }
+                        Button("Cancel", role: .cancel) {}
+                    }
                 }
             }
             .navigationSplitViewColumnWidth(min: 190, ideal: 210, max: 260)
