@@ -21,9 +21,17 @@ struct Tokens: Codable, Equatable {
     var refresh: String
     var expires: Date
 
-    static func load() -> Tokens? {
-        guard let s = Keychain.read("tokens"), let d = s.data(using: .utf8) else { return nil }
+    /// The saved sign in, or nil when there isn't one. Throws when the Keychain couldn't be read just now.
+    static func loadChecked() throws -> Tokens? {
+        guard let s = try Keychain.read("tokens"), let d = s.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(Tokens.self, from: d)
+    }
+
+    static func load() -> Tokens? { (try? loadChecked()) ?? nil }
+
+    /// Signed in, as far as we can tell: a Keychain that can't be read for a moment doesn't count as signed out.
+    static var exist: Bool {
+        do { return try loadChecked() != nil } catch { return true }
     }
 
     func save() {
@@ -115,7 +123,9 @@ actor API {
             throw APIError(message: "Sign in didn't finish. Please try again.", status: 0)
         }
         let seconds = (j["expires_in"] as? Double) ?? 3600
-        Tokens(access: access, refresh: refresh, expires: Date().addingTimeInterval(seconds - 60)).save()
+        let t = Tokens(access: access, refresh: refresh, expires: Date().addingTimeInterval(seconds - 60))
+        t.save()
+        current = t
     }
 
     /// Passkey, step one: a challenge for the device to sign (the same passkeys as app.readercount.com).
@@ -134,7 +144,9 @@ actor API {
             throw APIError(message: "Sign in didn't finish. Please try again.", status: 0)
         }
         let seconds = (j["expires_in"] as? Double) ?? 3600
-        Tokens(access: access, refresh: refresh, expires: Date().addingTimeInterval(seconds - 60)).save()
+        let t = Tokens(access: access, refresh: refresh, expires: Date().addingTimeInterval(seconds - 60))
+        t.save()
+        current = t
     }
 
     private func signInPost(_ path: String, _ body: [String: Any]) async throws -> [String: Any] {
@@ -150,7 +162,8 @@ actor API {
         return j
     }
 
-    private func tokenRequest(_ form: [String: String]) async throws {
+    @discardableResult
+    private func tokenRequest(_ form: [String: String]) async throws -> Tokens {
         var r = URLRequest(url: Shared.auth.appending(path: "token"))
         r.httpMethod = "POST"
         r.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "content-type")
@@ -173,16 +186,34 @@ actor API {
             throw APIError(message: "ReaderCount is busy just now. Please try again in a moment.", status: status)
         }
         let seconds = (j["expires_in"] as? Double) ?? 3600
-        Tokens(access: access, refresh: refresh, expires: Date().addingTimeInterval(seconds - 60)).save()
+        let t = Tokens(access: access, refresh: refresh, expires: Date().addingTimeInterval(seconds - 60))
+        t.save()
+        current = t
+        return t
+    }
+
+    /// The last sign in this process saw, for the moments the Keychain can't be read (a Mac waking from sleep).
+    private var current: Tokens?
+
+    /// The saved sign in: the Keychain's copy, else the one in memory when the Keychain is briefly unavailable.
+    private func saved() throws -> Tokens? {
+        do {
+            let t = try Tokens.loadChecked()
+            if let t { current = t }
+            return t
+        } catch {
+            if let current { return current }
+            throw APIError(message: "ReaderCount couldn't open its sign in just now. Please try again in a moment.", status: 503)
+        }
     }
 
     /// The refresh under way, so requests made at the same moment share it instead of each spending the token.
     private var refreshing: Task<String, Error>?
 
     /// A working access token, refreshed when it has run out.
-    private func accessToken() async throws -> String {
-        guard let t = Tokens.load() else { throw APIError(message: "Please sign in.", status: 401) }
-        if t.expires > Date() { return t.access }
+    private func accessToken(force: Bool = false) async throws -> String {
+        guard let t = try saved() else { throw APIError(message: "Please sign in.", status: 401) }
+        if t.expires > Date() && !force { return t.access }
         if let refreshing { return try await refreshing.value }
         let task = Task { try await refresh(t) }
         refreshing = task
@@ -192,25 +223,35 @@ actor API {
 
     private func refresh(_ t: Tokens) async throws -> String {
         do {
-            try await tokenRequest(["grant_type": "refresh_token", "refresh_token": t.refresh, "client_id": Shared.clientID])
+            // The new tokens straight from the answer, so a Keychain hiccup saving them can't lose the sign in.
+            return try await tokenRequest(["grant_type": "refresh_token", "refresh_token": t.refresh, "client_id": Shared.clientID]).access
         } catch {
             // The widget or the menu bar may have refreshed with the same token a moment ago: use what it saved.
             for _ in 0..<3 {
-                if let now = Tokens.load(), now != t, now.expires > Date() { return now.access }
+                if let now = Tokens.load(), now != t, now.expires > Date() { current = now; return now.access }
                 try? await Task.sleep(for: .seconds(1))
             }
             throw error
         }
-        return Tokens.load()?.access ?? ""
     }
 
     func data(_ path: String, query: [String: String] = [:], method: String = "GET", body: [String: Any]? = nil) async throws -> Data {
+        do {
+            return try await request(path, query: query, method: method, body: body, force: false)
+        } catch let e as APIError where e.status == 401 {
+            // An access token the server no longer takes (a Mac clock that drifted asleep, a token refreshed
+            // elsewhere): refresh once and try again before treating it as signed out.
+            return try await request(path, query: query, method: method, body: body, force: true)
+        }
+    }
+
+    private func request(_ path: String, query: [String: String], method: String, body: [String: Any]?, force: Bool) async throws -> Data {
         var c = URLComponents(url: Shared.app.appending(path: path), resolvingAgainstBaseURL: false)!
         if !query.isEmpty { c.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } }
         var r = URLRequest(url: c.url!)
         r.httpMethod = method
         r.setValue("application/json", forHTTPHeaderField: "accept")
-        r.setValue("Bearer \(try await accessToken())", forHTTPHeaderField: "authorization")
+        r.setValue("Bearer \(try await accessToken(force: force))", forHTTPHeaderField: "authorization")
         if let body {
             r.setValue("application/json", forHTTPHeaderField: "content-type")
             r.httpBody = try JSONSerialization.data(withJSONObject: body)
