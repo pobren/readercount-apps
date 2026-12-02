@@ -21,6 +21,49 @@ enum Demo {
     static var live: Live? { decode(Live.self, liveJSON) }
     static var health: Health? { decode(Health.self, healthJSON) }
     static var posts: PostsReport? { decode(PostsReport.self, postsJSON) }
+    static var earnings: EarningsReport? { decode(EarningsReport.self, earningsJSON) }
+
+    static let earningsJSON = #"""
+{
+ "site": "myblog.com", "pro": true, "from": "2026-11-07", "to": "2026-11-13", "total_gbp": 186.4,
+ "posts": [
+  {"page": "/best-email-hosting-uk/", "earnings_gbp": 72.1, "readers": 2140, "per_1000_readers_gbp": 33.69},
+  {"page": "/fastmail-review/", "earnings_gbp": 48.5, "readers": 1620, "per_1000_readers_gbp": 29.94},
+  {"page": "/proton-mail-review/", "earnings_gbp": 31.2, "readers": 1310, "per_1000_readers_gbp": 23.82},
+  {"page": "/fastmail-vs-gmail/", "earnings_gbp": 21.6, "readers": 980, "per_1000_readers_gbp": 22.04},
+  {"page": "/how-to-set-up-dmarc/", "earnings_gbp": 13, "readers": 1720, "per_1000_readers_gbp": 7.56}
+ ],
+ "sources": [
+  {"source": "Google", "earnings_gbp": 121.3, "readers": 5200, "per_1000_readers_gbp": 23.33},
+  {"source": "Direct", "earnings_gbp": 38.1, "readers": 2100, "per_1000_readers_gbp": 18.14},
+  {"source": "Bing", "earnings_gbp": 17.4, "readers": 610, "per_1000_readers_gbp": 28.52},
+  {"source": "Reddit", "earnings_gbp": 9.6, "readers": 840, "per_1000_readers_gbp": 11.43}
+ ],
+ "google_searches": [
+  {"search": "best email hosting uk", "page": "/best-email-hosting-uk/", "earnings_gbp": 41.2, "clicks_from_google": 310},
+  {"search": "fastmail review", "page": "/fastmail-review/", "earnings_gbp": 22.8, "clicks_from_google": 190}
+ ],
+ "shops": [
+  {"shop": "Fastmail", "clicks": 214, "earnings_gbp": 96.4},
+  {"shop": "Proton", "clicks": 140, "earnings_gbp": 52},
+  {"shop": "IONOS", "clicks": 88, "earnings_gbp": 38}
+ ],
+ "devices": [
+  {"device": "desktop", "clicks": 290, "earnings_gbp": 131.2},
+  {"device": "mobile", "clicks": 140, "earnings_gbp": 49.9},
+  {"device": "tablet", "clicks": 12, "earnings_gbp": 5.3}
+ ],
+ "worth_updating": [
+  {"page": "/fastmail-vs-gmail/", "earns_a_month_gbp": 92.4, "why": "Readers from Google are down 18% on last month."}
+ ],
+ "shops_stopped_paying": [],
+ "per_day": [
+  {"day": "2026-11-07", "earnings_gbp": 21.5}, {"day": "2026-11-08", "earnings_gbp": 18.2}, {"day": "2026-11-09", "earnings_gbp": 32.9},
+  {"day": "2026-11-10", "earnings_gbp": 27.4}, {"day": "2026-11-11", "earnings_gbp": 24.1}, {"day": "2026-11-12", "earnings_gbp": 35.6},
+  {"day": "2026-11-13", "earnings_gbp": 26.7}
+ ]
+}
+"""#
 
     static let postsJSON = #"""
 {
@@ -467,6 +510,19 @@ enum Demo {
   }
  ],
  "marked": [],
+ "ai_readiness": {
+  "checked": true, "checked_at": "2026-11-11T09:00:00Z", "score": 72, "has_llms": false, "can_check": true,
+  "steps": [
+   {"ok": false, "title": "No llms.txt yet", "detail": "An llms.txt is a short plain text guide to your best pages that some AI tools read.", "todo": "Copy the one we made below and put it at the top of your site as /llms.txt."},
+   {"ok": false, "title": "2 pages don't answer straight away", "detail": "AI answers quote pages that say the answer in the first few lines. /best-walking-boots/ opens with a paragraph of over 90 words.", "todo": "Start each post with two or three sentences that answer what the title promises, then go into the detail."},
+   {"ok": true, "title": "AI answer crawlers can read your site", "detail": "Your robots.txt lets ChatGPT search, Perplexity, Claude, Bing and Google in.", "todo": null},
+   {"ok": true, "title": "You have a sitemap", "detail": "It helps every crawler, AI ones included, find all your pages.", "todo": null}
+  ],
+  "llms_txt": "# My blog\n\n> Email hosting reviews and guides.\n\n## Most read\n\n- [Best email hosting in the UK](https://myblog.com/best-email-hosting-uk/)\n"
+ },
+ "ai_questions": [
+  {"query": "is fastmail better than gmail", "page": "/fastmail-vs-gmail/", "impressions": 1840, "clicks": 52, "position": 6.2, "tip": "Answer it in one or two plain sentences near the top of the page."}
+ ],
  "what_to_fix": [
   {
    "kind": "page-two",

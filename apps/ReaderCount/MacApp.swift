@@ -7,7 +7,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum MacPane: String, CaseIterable, Identifiable, Hashable {
-    case overview, live, health, posts, trails, alerts, housekeeping, google, sources, clicks, countries, devices, browsers, campaigns, account
+    case overview, live, health, posts, earnings, trails, alerts, housekeeping, google, sources, clicks, countries, devices, browsers, campaigns, account
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -44,7 +44,7 @@ struct MacRoot: View {
                     HealthMenuRow(light: healthLight).tag(MacPane.health)
                 }
                 Section("Stats") {
-                    ForEach([MacPane.overview, .posts, .trails, .sources, .google, .clicks, .countries, .devices, .browsers, .campaigns]) { p in Label(p.title, systemImage: p.icon).tag(p) }
+                    ForEach([MacPane.overview, .posts] + (model.showsEarnings ? [.earnings] : []) + [.trails, .sources, .google, .clicks, .countries, .devices, .browsers, .campaigns]) { p in Label(p.title, systemImage: p.icon).tag(p) }
                 }
                 Section("More") {
                     ForEach([MacPane.alerts, .housekeeping, .account]) { p in Label(p.title, systemImage: p.icon).tag(p) }

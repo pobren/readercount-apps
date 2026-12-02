@@ -633,7 +633,7 @@ struct AccountSections: View {
         Section {
             Link(destination: Shared.app) { Label("Manage your account on the website", systemImage: "person.badge.key") }
         } footer: {
-            Text("Adding websites, your plan, team logins, earnings and API keys are on the website.")
+            Text("Adding websites, your plan, team logins, affiliate networks and API keys are on the website.")
         }
         Section {
             Link(destination: URL(string: "https://readercount.com/help/")!) { Label("Help", systemImage: "book") }
@@ -1544,6 +1544,13 @@ struct HealthContent: View {
                     }
                 }
 
+                if let ai = h.ai_readiness {
+                    AIReadinessCard(ai: ai).padding(.top, 6)
+                }
+                if let qs = h.ai_questions, !qs.isEmpty {
+                    AIQuestionsCard(questions: qs).padding(.top, 6)
+                }
+
                 if !h.marked.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Button {
@@ -1827,11 +1834,12 @@ struct SearchesContent: View {
 
 /// The More list: each breakdown the website has, opened on its own screen.
 enum MoreItem: String, CaseIterable, Identifiable {
-    case posts, alerts, housekeeping, trails, google, sources, clicks, countries, devices, browsers, campaigns
+    case posts, earnings, alerts, housekeeping, trails, google, sources, clicks, countries, devices, browsers, campaigns
     var id: String { rawValue }
     var title: String {
         switch self {
         case .posts: "Post performance"
+        case .earnings: "Earnings"
         case .alerts: "Alerts"
         case .housekeeping: "Housekeeping"
         case .trails: "Visitor trails"
@@ -1847,6 +1855,7 @@ enum MoreItem: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .posts: "chart.line.uptrend.xyaxis"
+        case .earnings: "sterlingsign.circle"
         case .alerts: "bell.badge"
         case .housekeeping: "checklist"
         case .trails: "point.topleft.down.to.point.bottomright.curvepath"
@@ -1863,6 +1872,7 @@ enum MoreItem: String, CaseIterable, Identifiable {
     @ViewBuilder var content: some View {
         switch self {
         case .posts: PostsContent()
+        case .earnings: EarningsContent()
         case .alerts: AlertsContent()
         case .housekeeping: HousekeepingContent()
         case .trails: TrailsContent()
