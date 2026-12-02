@@ -615,7 +615,6 @@ struct AccountSections: View {
     var body: some View {
         Section("Signed in as") {
             Label(model.me?.email ?? "…", systemImage: "person.crop.circle")
-            if let p = model.me?.plan { Label("\(p.name) plan", systemImage: "star") }
             if let n = model.me?.devices, n > 0 { Label("Alerts on \(n) device\(n == 1 ? "" : "s")", systemImage: "bell") }
         }
         Section {
@@ -633,7 +632,7 @@ struct AccountSections: View {
         Section {
             Link(destination: Shared.app) { Label("Manage your account on the website", systemImage: "person.badge.key") }
         } footer: {
-            Text("Adding websites, your plan, team logins, affiliate networks and API keys are on the website.")
+            Text("Adding websites, team logins, affiliate networks and API keys are on the website.")
         }
         Section {
             Link(destination: URL(string: "https://readercount.com/help/")!) { Label("Help", systemImage: "book") }

@@ -160,7 +160,6 @@ struct AccountFooter: View {
         VStack(alignment: .leading, spacing: 6) {
             Divider()
             Text(model.me?.email ?? "").font(.rcCaption).lineLimit(1)
-            if let p = model.me?.plan { Text("\(p.name) plan").font(.rcCaption2).foregroundStyle(.secondary) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
