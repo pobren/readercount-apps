@@ -115,7 +115,7 @@ struct AIReadinessCard: View {
             model.health?.ai_readiness = a.ai_readiness
             problem = nil
         } catch {
-            problem = error.localizedDescription
+            problem = (error as? APIError)?.status == 404 ? "Check again isn't ready on ReaderCount yet. It will work after the next update to the website." : error.localizedDescription
         }
     }
 }

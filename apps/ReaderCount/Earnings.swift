@@ -46,14 +46,17 @@ struct EarningsContent: View {
         do {
             data = try await API.shared.get(EarningsReport.self, "app/v1/earnings", ["site": model.current].merging(model.dates) { _, new in new })
             problem = nil
-        } catch { problem = error.localizedDescription }
+        } catch {
+            // A server without the Earnings figures yet (a test build ahead of the website): say so plainly.
+            problem = (error as? APIError)?.status == 404 ? "Earnings aren't ready on ReaderCount yet. They'll show here after the next update to the website, with nothing to do on your side." : error.localizedDescription
+        }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PeriodPicker()
             if let problem {
-                Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                Label(problem, systemImage: "info.circle").font(.rcCallout).foregroundStyle(.secondary).card()
             } else if let data {
                 if !data.pro {
                     Label("Earnings aren't on this account.", systemImage: "info.circle").foregroundStyle(.secondary)
