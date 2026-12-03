@@ -74,6 +74,8 @@ final class Model {
     var overview: Overview?
     var live: Live?
     var health: Health?
+    /// Earnings are on Pro accounts only; elsewhere the page isn't in the menu (and the app never shows prices).
+    var showsEarnings: Bool { Demo.on || me?.plan.pro == true }
     var error: String?
     var busy = false
     /// A sign-in code from the link in the code email, for the sign in screen to use.

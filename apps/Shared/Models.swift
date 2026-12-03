@@ -223,6 +223,32 @@ struct Health: Codable {
     let health: [Item]
     let marked: [Marked]
     let what_to_fix: [Fix]
+    /// AI readiness and question searches (1.2; missing from older servers).
+    var ai_readiness: AIReadiness? = nil
+    var ai_questions: [AIQuestion]? = nil
+}
+
+/// AI readiness: the weekly check of how easily AI answers (ChatGPT, Perplexity, Claude, Gemini) can read and quote the website.
+struct AIReadiness: Codable, Hashable {
+    struct Step: Codable, Hashable { let ok: Bool; let title: String; let detail: String; let todo: String? }
+    let checked: Bool
+    var checked_at: String? = nil
+    var score: Int? = nil
+    var has_llms: Bool? = nil
+    var steps: [Step]? = nil
+    var llms_txt: String? = nil
+    let can_check: Bool
+}
+
+/// A Google search that reads like a question people now also ask AI (Pro, with Search Console connected).
+struct AIQuestion: Codable, Hashable, Identifiable {
+    let query: String
+    let page: String
+    let impressions: Int
+    let clicks: Int
+    let position: Double
+    let tip: String
+    var id: String { query + page }
 }
 
 /// /app/v1/breakdown: each row is named by the thing it's grouped by ("town": "Leeds", "visitors": 12).

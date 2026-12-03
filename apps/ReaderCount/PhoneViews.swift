@@ -63,7 +63,7 @@ struct MoreView: View {
         NavigationStack(path: $path) {
             List {
                 Section {
-                    ForEach(MoreItem.allCases) { item in
+                    ForEach(MoreItem.allCases.filter { $0 != .earnings || model.showsEarnings }) { item in
                         NavigationLink(value: item) {
                             Label(item.title, systemImage: item.icon)
                         }
@@ -72,7 +72,7 @@ struct MoreView: View {
                 Section {
                     Link(destination: Shared.app) { Label("Open your stats on the website", systemImage: "safari") }
                 } footer: {
-                    Text("Adding a website, the tracking code, earnings and API keys are on the website.")
+                    Text("Adding a website, the tracking code, affiliate networks and API keys are on the website.")
                 }
             }
             .navigationTitle("More")
